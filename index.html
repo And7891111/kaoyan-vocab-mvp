@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<script>
+/* P6 兼容层：直接双击打开本文件时，自动把接口请求转发到本地后端 */
+(function () {
+  var BASE = 'http://127.0.0.1:3137';
+  var HINT = '无法连接后端（' + BASE + '）。请在该目录执行 python app.py --port 3137，再访问 ' + BASE;
+  function p6Banner(message) {
+    var box = document.getElementById('p6-request-banner');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'p6-request-banner';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;padding:10px 16px;' +
+        'background:#b91c1c;color:#fff;font:14px/1.5 sans-serif;text-align:center;';
+      document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.style.display = 'block';
+    clearTimeout(box._p6Timer);
+    box._p6Timer = setTimeout(function () { box.style.display = 'none'; }, 5000);
+  }
+  window.p6Banner = p6Banner;
+  var original = window.fetch;
+  window.fetch = function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (location.protocol === 'file:' && url.charAt(0) === '/') {
+      url = BASE + url;
+    }
+    return original.call(window, url, init).catch(function (error) {
+      var message = (error && error.message) || '';
+      if (message.indexOf('Could not connect') >= 0 || message.indexOf('Failed to fetch') >= 0) {
+        p6Banner(HINT);
+        throw new Error(HINT);
+      }
+      p6Banner('请求失败：' + message);
+      throw error;
+    });
+  };
+})();
+</script>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>考研英语单词背诵 · 绿芽词记</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--main:#2FA36B;--dark:#173B2C;--bg:#F6FBF8;--line:#D5EBDE;--muted:#6B8A7A}
+body{font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:var(--bg);color:var(--dark);line-height:1.6}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:14px;transition:.18s}
+button:disabled{opacity:.55;cursor:not-allowed}
+input,select,textarea{font-family:inherit;font-size:14px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--dark);width:100%;outline:none}
+input:focus,textarea:focus,select:focus{border-color:var(--main);box-shadow:0 0 0 3px rgba(47,163,107,.12)}
+.btn{background:var(--main);color:#fff;padding:9px 18px;font-weight:600}
+.btn:hover:not(:disabled){background:#268a5a;transform:translateY(-1px)}
+.btn-ghost{background:#fff;color:var(--main);border:1px solid var(--line);padding:8px 16px;font-weight:600}
+.btn-ghost:hover:not(:disabled){background:#EAF7F0}
+.btn-danger{background:#fff;color:#C0392B;border:1px solid #F0C9C4;padding:8px 16px;font-weight:600}
+.btn-danger:hover:not(:disabled){background:#FDF1EF}
+.btn-sm{padding:6px 12px;font-size:13px}
+/* landing */
+#landing{min-height:100vh;background:linear-gradient(160deg,#EAF7F0 0%,#F6FBF8 45%,#fff 100%);position:relative;overflow:hidden}
+.blob{position:absolute;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(47,163,107,.18),rgba(47,163,107,0));pointer-events:none}
+.b1{width:420px;height:420px;top:-120px;right:-80px}
+.b2{width:300px;height:300px;bottom:-100px;left:-60px}
+.land-wrap{max-width:1120px;margin:0 auto;padding:28px 24px 60px;position:relative;z-index:1}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px}
+.brand .logo{width:38px;height:38px;border-radius:12px;background:var(--main);display:grid;place-items:center;color:#fff;font-size:19px;box-shadow:0 6px 16px rgba(47,163,107,.35)}
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center;margin-top:44px}
+.hero h1{font-size:42px;line-height:1.25;letter-spacing:-.5px}
+.hero h1 span{color:var(--main)}
+.hero p{color:var(--muted);margin:16px 0 26px;font-size:16px}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.hero-actions .btn{padding:12px 26px;font-size:15px;border-radius:12px}
+.hero-art{display:grid;place-items:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:52px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px 20px;box-shadow:0 8px 24px rgba(23,59,44,.05)}
+.stat b{display:block;font-size:26px;color:var(--main)}
+.stat span{font-size:13px;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px}
+.entry{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px;cursor:pointer;transition:.2s;box-shadow:0 6px 18px rgba(23,59,44,.04)}
+.entry:hover{transform:translateY(-4px);box-shadow:0 14px 30px rgba(47,163,107,.16);border-color:var(--main)}
+.entry .ico{width:44px;height:44px;border-radius:12px;background:#EAF7F0;display:grid;place-items:center;font-size:22px;margin-bottom:12px}
+.entry h3{font-size:16px;margin-bottom:6px}
+.entry p{font-size:13px;color:var(--muted)}
+/* app */
+#app{display:none;min-height:100vh}
+.app-shell{display:grid;grid-template-columns:236px 1fr;min-height:100vh}
+.side{background:var(--dark);color:#DCEFE4;padding:22px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.side .brand{color:#fff;margin-bottom:18px}
+.nav{display:flex;flex-direction:column;gap:4px;flex:1}
+.nav button{background:transparent;color:#B9D6C6;text-align:left;padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:9px;align-items:center}
+.nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav button.active{background:var(--main);color:#fff;font-weight:600}
+.side-foot{border-top:1px solid rgba(255,255,255,.12);padding-top:14px;display:flex;flex-direction:column;gap:8px}
+.side-foot button{background:rgba(255,255,255,.1);color:#DCEFE4;padding:9px;font-size:13px}
+.side-foot button:hover{background:rgba(255,255,255,.2)}
+.main{padding:22px 28px 60px;min-width:0}
+.topbar{display:flex;gap:14px;align-items:center;margin-bottom:22px}
+.topbar .search{flex:1;max-width:420px;position:relative}
+.topbar .search input{padding-left:36px;border-radius:12px}
+.topbar .search::before{content:"🔍";position:absolute;left:12px;top:8px;font-size:14px}
+.page-title{font-size:22px;font-weight:800;margin-bottom:4px}
+.page-sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:0 8px 24px rgba(23,59,44,.05);margin-bottom:18px}
+.grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.item{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff;transition:.18s}
+.item:hover{border-color:var(--main);box-shadow:0 10px 24px rgba(47,163,107,.12);transform:translateY(-2px)}
+.item h4{font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.item .meta{font-size:12px;color:var(--muted);margin:6px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;font-size:11px;padding:2px 9px;border-radius:20px;background:#EAF7F0;color:var(--main);font-weight:600}
+.tag.gray{background:#F1F5F3;color:var(--muted)}
+.tag.red{background:#FDF1EF;color:#C0392B}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.msg{padding:10px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;display:none}
+.msg.ok{display:block;background:#EAF7F0;color:#1E7A4F;border:1px solid #BFE6D2}
+.msg.err{display:block;background:#FDF1EF;color:#C0392B;border:1px solid #F0C9C4}
+.empty{text-align:center;padding:34px 16px;color:var(--muted);font-size:14px}
+.empty svg{margin-bottom:10px}
+.word-card{border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff}
+.word-card .w{font-size:19px;font-weight:800;color:var(--dark)}
+.word-card .ph{font-size:12px;color:var(--muted)}
+.word-card .mn{font-size:14px;margin-top:6px}
+.word-card .ex{font-size:12px;color:var(--muted);margin-top:6px;font-style:italic}
+.bar{height:8px;background:#EAF7F0;border-radius:20px;overflow:hidden;margin-top:8px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#2FA36B,#5FCB93);border-radius:20px}
+@media(max-width:900px){.hero{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.cards{grid-template-columns:1fr}.app-shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center}.nav{flex-direction:row;flex-wrap:wrap}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ============ 入口页 ============ -->
+<div id="landing">
+  <div class="blob b1"></div><div class="blob b2"></div>
+  <div class="land-wrap">
+    <div class="brand"><div class="logo">🌱</div>绿芽词记 · 考研英语单词背诵</div>
+    <div class="hero">
+      <div>
+        <h1>每天一点点，<br><span>考研词汇</span>稳稳拿下 ✨</h1>
+        <p>📚 词书导入 · 🔁 间隔重复 · ✍️ 拼写测试 · 💬 错词本 · 📊 进度统计，一站式本地学习工具，数据只存在你的浏览器里。</p>
+        <div class="hero-actions">
+          <button class="btn" onclick="enterApp('books')">进入应用 →</button>
+          <button class="btn-ghost" onclick="enterApp('today')">今日学习 📖</button>
+        </div>
+      </div>
+      <div class="hero-art">
+        <svg width="330" height="290" viewBox="0 0 330 290" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="165" cy="262" rx="120" ry="16" fill="#EAF7F0"/>
+          <rect x="70" y="150" width="190" height="100" rx="16" fill="#2FA36B"/>
+          <rect x="70" y="150" width="190" height="100" rx="16" fill="url(#g1)"/>
+          <rect x="86" y="166" width="158" height="68" rx="10" fill="#fff"/>
+          <circle cx="120" cy="196" r="9" fill="#173B2C"/>
+          <circle cx="210" cy="196" r="9" fill="#173B2C"/>
+          <path d="M138 214 Q165 232 192 214" stroke="#2FA36B" stroke-width="6" stroke-linecap="round" fill="none"/>
+          <rect x="96" y="96" width="138" height="62" rx="14" fill="#fff" stroke="#D5EBDE" stroke-width="3"/>
+          <path d="M120 96 V78 a45 45 0 0 1 90 0 V96" stroke="#2FA36B" stroke-width="7" fill="none" stroke-linecap="round"/>
+          <circle cx="165" cy="128" r="14" fill="#EAF7F0"/>
+          <text x="165" y="134" text-anchor="middle" font-size="15" fill="#2FA36B">A</text>
+          <circle cx="58" cy="70" r="16" fill="#EAF7F0"/>
+          <text x="58" y="76" text-anchor="middle" font-size="16">📖</text>
+          <circle cx="278" cy="96" r="18" fill="#EAF7F0"/>
+          <text x="278" y="103" text-anchor="middle" font-size="17">✏️</text>
+          <circle cx="286" cy="196" r="14" fill="#EAF7F0"/>
+          <text x="286" y="202" text-anchor="middle" font-size="14">⭐</text>
+          <defs><linearGradient id="g1" x1="70" y1="150" x2="260" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#3FB87C"/><stop offset="1" stop-color="#2FA36B"/></linearGradient></defs>
+        </svg>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><b id="ls-books">-</b><span>📚 词书数量</span></div>
+      <div class="stat"><b id="ls-words">-</b><span>🔤 单词总数</span></div>
+      <div class="stat"><b id="ls-learned">-</b><span>✅ 已学单词</span></div>
+      <div class="stat"><b id="ls-acc">-</b><span>✍️ 拼写正确率</span></div>
+    </div>
+    <div class="cards">
+      <div class="entry" onclick="enterApp('books')"><div class="ico">📚</div><h3>词书管理</h3><p>导入 CSV / JSON 词书，编辑或删除词书与单词。</p></div>
+      <div class="entry" onclick="enterApp('today')"><div class="ico">📖</div><h3>今日学习</h3><p>查看今日新词与待复习单词，一键完成学习。</p></div>
+      <div class="entry" onclick="enterApp('spell')"><div class="ico">✍️</div><h3>拼写测试</h3><p>输入拼写答案，即时判定并进入重测队列。</p></div>
+      <div class="entry" onclick="enterApp('wrong')"><div class="ico">💬</div><h3>错词本</h3><p>聚合错误次数与来源，支持重测与加强练习。</p></div>
+      <div class="entry" onclick="enterApp('stats')"><div class="ico">📊</div><h3>进度统计</h3><p>已学、待复习、拼写正确率一目了然。</p></div>
+      <div class="entry" onclick="enterApp('settings')"><div class="ico">⚙️</div><h3>学习设置</h3><p>设置考试日期与每日新词量，自动重算未来计划。</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 应用内页 ============ -->
+<div id="app">
+  <div class="app-shell">
+    <aside class="side">
+      <div class="brand"><div class="logo">🌱</div>绿芽词记</div>
+      <nav class="nav" id="nav">
+        <button data-page="books" onclick="go('books')">📚 词书管理</button>
+        <button data-page="today" onclick="go('today')">📖 今日学习</button>
+        <button data-page="spell" onclick="go('spell')">✍️ 拼写测试</button>
+        <button data-page="wrong" onclick="go('wrong')">💬 错词本</button>
+        <button data-page="stats" onclick="go('stats')">📊 进度统计</button>
+        <button data-page="settings" onclick="go('settings')">⚙️ 学习设置</button>
+        <button data-page="data" onclick="go('data')">💾 数据管理</button>
+      </nav>
+      <div class="side-foot">
+        <button onclick="backLanding()">← 返回入口页</button>
+      </div>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <div class="search"><input id="globalSearch" placeholder="搜索单词或词书…" oninput="onSearch()"></div>
+        <button class="btn-ghost btn-sm" onclick="refreshAll()">🔄 刷新</button>
+      </div>
+      <div id="msg" class="msg"></div>
+      <div id="content"></div>
+    </main>
+  </div>
+</div>
+
+<script>
+const API = '';
+let S = {books:[], words:[], plan:{new:[],review:[]}, wrong:[], stats:null, settings:null, retest:[], events:[], page:'books', search:''};
+
+function showMsg(text, ok=true){const m=document.getElementById('msg');m.textContent=text;m.className='msg '+(ok?'ok':'err');clearTimeout(m._t);m._t=setTimeout(()=>{m.className='msg'},5000);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+async function api(path, opts={}){
+  try{
+    const res = await fetch(API+path, {headers:{'Content-Type':'application/json'}, ...opts});
+    const data = await res.json().catch(()=>({ok:false,error:'响应解析失败'}));
+    if(!res.ok || data.ok===false){ throw new Error(data.error || ('请求失败('+res.status+')')); }
+    return data;
+  }catch(e){
+    if(e.message && e.message.includes('Failed to fetch')) throw new Error('无法连接后端，请先执行 python app.py --port 3137 再访问');
+    throw e;
+  }
+}
+
+function enterApp(page){document.getElementById('landing').style.display='none';document.getElementById('app').style.display='block';go(page||'books');}
+function backLanding(){document.getElementById('app').style.display='none';document.getElementById('landing').style.display='block';loadLandingStats();}
+
+async function loadLandingStats(){
+  try{
+    const [b,s]=await Promise.all([api('/api/books'),api('/api/stats')]);
+    document.getElementById('ls-books').textContent=b.books.length;
+    document.getElementById('ls-words').textContent=s.stats.total_words;
+    document.getElementById('ls-learned').textContent=s.stats.learned;
+    document.getElementById('ls-acc').textContent=(s.stats.spelling_accuracy*100).toFixed(0)+'%';
+  }catch(e){}
+}
+
+async function refreshAll(){
+  try{
+    const [b,p,w,st,se,rt,ev]=await Promise.all([
+      api('/api/books'), api('/api/plan/today'), api('/api/wrong'), api('/api/stats'),
+      api('/api/settings'), api('/api/retest'), api('/api/events')
+    ]);
+    S.books=b.books; S.plan=p; S.wrong=w.wrong; S.stats=st.stats; S.settings=se.settings; S.retest=rt.retest; S.events=ev.events;
+    render();
+  }catch(e){ showMsg(e.message,false); }
+}
+
+function go(page){S.page=page;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));refreshAll();}
+function onSearch(){S.search=document.getElementById('globalSearch').value.trim().toLowerCase();render();}
+
+function render(){
+  const c=document.getElementById('content');
+  if(S.page==='books') c.innerHTML=renderBooks();
+  else if(S.page==='today') c.innerHTML=renderToday();
+  else if(S.page==='spell') c.innerHTML=renderSpell();
+  else if(S.page==='wrong') c.innerHTML=renderWrong();
+  else if(S.page==='stats') c.innerHTML=renderStats();
+  else if(S.page==='settings') c.innerHTML=renderSettings();
+  else if(S.page==='data') c.innerHTML=renderData();
+}
+
+/* ---------- 词书管理 ---------- */
+function renderBooks(){
+  const kw=S.search;
+  const books=S.books.filter(b=>!kw||b.name.toLowerCase().includes(kw));
+  let h=`<div class="page-title">📚 词书管理</div><div class="page-sub">导入 CSV / JSON 词书，编辑或删除词书与单词</div>`;
+  h+=`<div class="panel"><div class="grid2">
+    <div><div class="field"><label>新建词书名称 *</label><input id="bk-name" placeholder="例如：考研核心词汇"></div>
+    <div class="field"><label>描述（可选）</label><input id="bk-desc" placeholder="词书简介"></div>
+    <button class="btn" id="bk-create" onclick="createBook()">➕ 创建词书</button></div>
+    <div><div class="field"><label>导入格式</label><select id="imp-fmt"><option value="json">JSON</option><option value="csv">CSV</option></select></div>
+    <div class="field"><label>选择本地文件（.json / .csv）</label><input type="file" id="imp-file" accept=".json,.csv"></div>
+    <div class="hint">JSON 模板：[{"word":"abandon","meaning":"放弃","phonetic":"","example":""}]；CSV 表头：word,meaning,phonetic,example。word 与 meaning 必填。</div></div>
+  </div></div>`;
+  if(!books.length){ h+=`<div class="panel"><div class="empty"><svg width="90" height="80" viewBox="0 0 90 80"><rect x="14" y="26" width="62" height="44" rx="10" fill="#EAF7F0"/><circle cx="34" cy="46" r="5" fill="#2FA36B"/><circle cx="56" cy="46" r="5" fill="#2FA36B"/><path d="M38 58 Q45 64 52 58" stroke="#2FA36B" stroke-width="4" fill="none" stroke-linecap="round"/></svg><div>还没有词书，先创建一个吧 🌱</div></div></div>`; }
+  else{
+    h+=`<div class="grid3">`;
+    books.forEach(b=>{
+      h+=`<div class="item"><h4>📘 ${esc(b.name)}</h4><div class="meta">${esc(b.description||'暂无描述')} · ${b.word_count||0} 词</div>
+      <div class="row"><button class="btn-ghost btn-sm" onclick="viewBook('${b.id}')">查看单词</button>
+      <button class="btn-ghost btn-sm" onclick="editBook('${b.id}')">编辑</button>
+      <button class="btn-danger btn-sm" onclick="delBook('${b.id}')">删除</button></div></div>`;
+    });
+    h+=`</div>`;
+  }
+  h+=`<div id="book-detail"></div>`;
+  return h;
+}
+
+async function createBook(){
+  const name=document.getElementById('bk-name').value.trim();
+  if(!name){showMsg('词书名称必填',false);return;}
+  const btn=document.getElementById('bk-create');btn.disabled=true;btn.textContent='处理中…';
+  try{ await api('/api/books',{method:'POST',body:JSON.stringify({name,description:document.getElementById('bk-desc').value.trim()})}); showMsg('词书创建成功 ✅'); await refreshAll(); }
+  catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='➕ 创建词书'; }
+}
+
+async function viewBook(id){
+  try{
+    const d=await api('/api/books/'+id);
+    const kw=S.search;
+    const words=d.words.filter(w=>!kw||w.word.toLowerCase().includes(kw)||w.meaning.toLowerCase().includes(kw));
+    let h=`<div class="panel"><div class="row" style="justify-content:space-between"><h3>📘 ${esc(d.book.name)} · 单词列表</h3>
+      <div class="row"><select id="imp-fmt2" style="width:auto"><option value="json">JSON</option><option value="csv">CSV</option></select>
+      <input type="file" id="imp-file2" accept=".json,.csv" style="width:auto">
+      <button class="btn btn-sm" id="imp-btn" onclick="importWords('${id}')">⬆️ 导入单词</button></div></div>`;
+    if(!words.length) h+=`<div class="empty">该词书暂无单词，请导入 📥</div>`;
+    else{
+      h+=`<div class="grid2" style="margin-top:14px">`;
+      words.forEach(w=>{
+        h+=`<div class="item"><h4>${esc(w.word)} <span class="tag">${statusLabel(w.status)}</span></h4>
+        <div class="meta">${esc(w.meaning)}${w.phonetic?' · /'+esc(w.phonetic)+'/':''}</div>
+        ${w.example?`<div class="hint">例：${esc(w.example)}</div>`:''}
+        <div class="row" style="margin-top:8px"><button class="btn-ghost btn-sm" onclick="editWord('${w.id}')">编辑</button>
+        <button class="btn-danger btn-sm" onclick="delWord('${w.id}')">删除</button></div></div>`;
+      });
+      h+=`</div>`;
+    }
+    h+=`</div>`;
+    document.getElementById('book-detail').innerHTML=h;
+  }catch(e){showMsg(e.message,false);}
+}
+
+function statusLabel(s){return {new:'新词',learning:'学习中',reviewing:'复习中',mastered:'已掌握'}[s]||s;}
+
+async function importWords(bookId){
+  const f=document.getElementById('imp-file2').files[0];
+  if(!f){showMsg('请先选择要导入的文件',false);return;}
+  if(f.size>2*1024*1024){showMsg('文件过大，请小于 2MB',false);return;}
+  const fmt=document.getElementById('imp-fmt2').value;
+  const btn=document.getElementById('imp-btn');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const content=await f.text();
+    const d=await api('/api/books/'+bookId+'/import',{method:'POST',body:JSON.stringify({format:fmt,content})});
+    let msg=`导入完成：成功 ${d.accepted} 条`;
+    if(d.rejected.length) msg+=`，拒绝 ${d.rejected.length} 条（${d.rejected[0].error}）`;
+    if(d.skipped.length) msg+=`，跳过重复 ${d.skipped.length} 条`;
+    showMsg(msg, d.rejected.length===0);
+    await refreshAll(); viewBook(bookId);
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='⬆️ 导入单词'; }
+}
+
+async function editBook(id){
+  const b=S.books.find(x=>x.id===id);
+  const name=prompt('修改词书名称：',b.name); if(name===null)return;
+  if(!name.trim()){showMsg('词书名称不能为空',false);return;}
+  const desc=prompt('修改描述：',b.description||''); if(desc===null)return;
+  try{ await api('/api/books/'+id,{method:'PUT',body:JSON.stringify({name:name.trim(),description:desc.trim()})}); showMsg('词书已更新 ✅'); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+async function delBook(id){
+  if(!confirm('删除词书将级联删除其单词、错词本与学习记录，确定继续？'))return;
+  try{ await api('/api/books/'+id+'?cascade=true',{method:'DELETE'}); showMsg('词书已删除 ✅'); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+async function editWord(id){
+  const word=prompt('修改单词：'); if(word===null)return;
+  if(!word.trim()){showMsg('word 不能为空',false);return;}
+  const meaning=prompt('修改释义：'); if(meaning===null)return;
+  if(!meaning.trim()){showMsg('meaning 不能为空',false);return;}
+  try{ await api('/api/words/'+id,{method:'PUT',body:JSON.stringify({word:word.trim(),meaning:meaning.trim()})}); showMsg('单词已更新 ✅'); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+async function delWord(id){
+  if(!confirm('确定删除该单词？'))return;
+  try{ await api('/api/words/'+id,{method:'DELETE'}); showMsg('单词已删除 ✅'); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+/* ---------- 今日学习 ---------- */
+function renderToday(){
+  const kw=S.search;
+  const nw=S.plan.new.filter(w=>!kw||w.word.toLowerCase().includes(kw));
+  const rv=S.plan.review.filter(w=>!kw||w.word.toLowerCase().includes(kw));
+  let h=`<div class="page-title">📖 今日学习</div><div class="page-sub">${S.plan.date||''} · 新词 ${S.plan.new.length} 个 · 待复习 ${S.plan.review.length} 个</div>`;
+  h+=`<div class="panel"><h3>🌱 今日新词</h3>`;
+  if(!nw.length) h+=`<div class="empty">今日没有新词任务，去词书导入一些单词吧 📥</div>`;
+  else{ h+=`<div class="grid2" style="margin-top:12px">`; nw.forEach(w=>h+=wordCard(w,'study')); h+=`</div>`; }
+  h+=`</div><div class="panel"><h3>🔁 待复习单词</h3>`;
+  if(!rv.length) h+=`<div class="empty">今天没有待复习单词，太棒了 🎉</div>`;
+  else{ h+=`<div class="grid2" style="margin-top:12px">`; rv.forEach(w=>h+=wordCard(w,'review')); h+=`</div>`; }
+  h+=`</div>`;
+  return h;
+}
+function wordCard(w,kind){
+  return `<div class="word-card"><div class="w">${esc(w.word)}</div><div class="ph">${w.phonetic?'/'+esc(w.phonetic)+'/':''}</div>
+  <div class="mn">${esc(w.meaning)}</div>${w.example?`<div class="ex">${esc(w.example)}</div>`:''}
+  <div class="row" style="margin-top:10px"><button class="btn btn-sm" onclick="answerWord('${w.id}','${kind}',true)">✅ 认识</button>
+  <button class="btn-ghost btn-sm" onclick="answerWord('${w.id}','${kind}',false)">❌ 不认识</button></div></div>`;
+}
+async function answerWord(id,kind,correct){
+  try{ await api('/api/study/answer',{method:'POST',body:JSON.stringify({word_id:id,kind,correct})}); showMsg(correct?'已标记为认识 ✅':'已加入错词本与重测队列 💬',correct); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+/* ---------- 拼写测试 ---------- */
+function renderSpell(){
+  const kw=S.search;
+  const pool=[...S.plan.new,...S.plan.review,...S.retest].filter((w,i,a)=>a.findIndex(x=>x.id===w.id)===i);
+  const list=pool.filter(w=>!kw||w.word.toLowerCase().includes(kw));
+  let h=`<div class="page-title">✍️ 拼写测试</div><div class="page-sub">输入单词拼写，系统即时判定并更新复习状态</div>`;
+  h+=`<div class="panel"><h3>🔤 待测单词（${list.length}）</h3>`;
+  if(!list.length) h+=`<div class="empty">暂无可测试单词，先去今日学习或导入词书吧 📚</div>`;
+  else{
+    h+=`<div class="grid2" style="margin-top:12px">`;
+    list.forEach(w=>{
+      h+=`<div class="item"><h4>${esc(w.meaning)} <span class="tag gray">${statusLabel(w.status)}</span></h4>
+      <div class="field" style="margin-top:8px"><input id="sp-${w.id}" placeholder="请输入英文拼写"></div>
+      <button class="btn btn-sm" id="spb-${w.id}" onclick="submitSpell('${w.id}')">提交答案</button></div>`;
+    });
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+async function submitSpell(id){
+  const inp=document.getElementById('sp-'+id); const ans=inp.value.trim();
+  if(!ans){showMsg('请输入拼写答案',false);return;}
+  const btn=document.getElementById('spb-'+id); btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const d=await api('/api/spelling/test',{method:'POST',body:JSON.stringify({word_id:id,answer:ans})});
+    showMsg(d.feedback,d.correct); await refreshAll();
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='提交答案'; }
+}
+
+/* ---------- 错词本 ---------- */
+function renderWrong(){
+  const kw=S.search;
+  const list=S.wrong.filter(w=>!kw||w.word.toLowerCase().includes(kw));
+  let h=`<div class="page-title">💬 错词本</div><div class="page-sub">按单词聚合错误次数与来源，重测通过后自动移出</div>`;
+  h+=`<div class="panel"><div class="row" style="justify-content:space-between"><h3>错误单词（${list.length}）</h3>
+    <button class="btn-danger btn-sm" onclick="clearWrong()">🗑️ 清空错词本</button></div>`;
+  if(!list.length) h+=`<div class="empty">错词本是空的，继续保持 ✨</div>`;
+  else{
+    h+=`<div class="grid2" style="margin-top:12px">`;
+    list.forEach(w=>{
+      h+=`<div class="item"><h4>${esc(w.word)} <span class="tag red">错 ${w.count} 次</span></h4>
+      <div class="meta">来源：${w.sources.map(s=>({study:'学习',review:'复习',spelling:'拼写'}[s]||s)).join('、')} · 最近：${w.last_time||'-'}</div>
+      <div class="field"><input id="rw-${w.word_id}" placeholder="输入拼写进行重测"></div>
+      <button class="btn btn-sm" id="rwb-${w.word_id}" onclick="retestWrong('${w.word_id}')">🔁 重测</button></div>`;
+    });
+    h+=`</div>`;
+  }
+  h+=`</div>`;
+  return h;
+}
+async function retestWrong(id){
+  const inp=document.getElementById('rw-'+id); const ans=inp.value.trim();
+  if(!ans){showMsg('请输入拼写答案',false);return;}
+  const btn=document.getElementById('rwb-'+id); btn.disabled=true;btn.textContent='处理中…';
+  try{ const d=await api('/api/spelling/test',{method:'POST',body:JSON.stringify({word_id:id,answer:ans})}); showMsg(d.feedback,d.correct); await refreshAll(); }
+  catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='🔁 重测'; }
+}
+async function clearWrong(){
+  if(!confirm('确定清空错词本？'))return;
+  try{ await api('/api/wrong',{method:'DELETE'}); showMsg('错词本已清空 ✅'); await refreshAll(); }
+  catch(e){showMsg(e.message,false);}
+}
+
+/* ---------- 进度统计 ---------- */
+function renderStats(){
+  const s=S.stats;
+  let h=`<div class="page-title">📊 进度统计</div><div class="page-sub">统计范围：全部词书</div>`;
+  if(s.empty) h+=`<div class="panel"><div class="empty">暂无数据，导入词书后开始学习吧 📚</div></div>`;
+  h+=`<div class="grid3">
+    <div class="panel"><div class="stat"><b>${s.total_words}</b><span>🔤 单词总数</span></div></div>
+    <div class="panel"><div class="stat"><b>${s.learned}</b><span>✅ 已学单词</span></div></div>
+    <div class="panel"><div class="stat"><b>${s.due_review}</b><span>🔁 待复习单词</span></div></div>
+    <div class="panel"><div class="stat"><b>${(s.spelling_accuracy*100).toFixed(1)}%</b><span>✍️ 拼写正确率</span></div></div>
+    <div class="panel"><div class="stat"><b>${s.spelling_total}</b><span>📝 拼写测试次数</span></div></div>
+    <div class="panel"><div class="stat"><b>${s.wrong_count}</b><span>💬 错词数量</span></div></div>
+  </div>`;
+  const pct=s.total_words?Math.round(s.learned/s.total_words*100):0;
+  h+=`<div class="panel"><h3>学习进度</h3><div class="bar"><i style="width:${pct}%"></i></div><div class="hint">已学 ${s.learned} / ${s.total_words}（${pct}%）</div></div>`;
+  return h;
+}
+
+/* ---------- 学习设置 ---------- */
+function renderSettings(){
+  const st=S.settings||{exam_date:'',daily_new:20};
+  let h=`<div class="page-title">⚙️ 学习设置</div><div class="page-sub">修改考试日期与每日新词量，未来计划自动重算，历史记录保留</div>`;
+  h+=`<div class="panel"><div class="grid2">
+    <div class="field"><label>考试日期 *</label><input type="date" id="st-exam" value="${esc(st.exam_date)}"></div>
+    <div class="field"><label>每日新词量 *（1-500）</label><input type="number" id="st-daily" min="1" max="500" value="${st.daily_new}"></div>
+  </div>
+  <div class="row"><button class="btn" id="st-save" onclick="saveSettings()">💾 保存设置</button>
+  <button class="btn-ghost" id="st-prev" onclick="previewPlan()">👀 预览计划</button></div>
+  <div id="st-preview" style="margin-top:14px"></div></div>`;
+  return h;
+}
+async function previewPlan(){
+  const exam=document.getElementById('st-exam').value; const daily=document.getElementById('st-daily').value;
+  if(!exam||!daily){showMsg('请填写考试日期与每日新词量',false);return;}
+  const btn=document.getElementById('st-prev');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const d=await api('/api/plan/preview',{method:'POST',body:JSON.stringify({exam_date:exam,daily_new:Number(daily)})});
+    const p=d.preview;
+    document.getElementById('st-preview').innerHTML=`<div class="hint">📅 剩余天数：${p.days} · 计划容量：${p.capacity} · 剩余新词：${p.remaining_new}${p.conflicts.length?'<br>⚠️ 冲突：'+p.conflicts.map(esc).join('；'):''}</div>`;
+    btn.disabled=false;btn.textContent='👀 预览计划';
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='👀 预览计划'; }
+}
+async function saveSettings(){
+  const exam=document.getElementById('st-exam').value; const daily=document.getElementById('st-daily').value;
+  if(!exam){showMsg('考试日期必填',false);return;}
+  if(!daily){showMsg('每日新词量必填',false);return;}
+  if(!confirm('保存后将重算今日及未来学习计划，历史记录保留，确定继续？'))return;
+  const btn=document.getElementById('st-save');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const d=await api('/api/settings',{method:'POST',body:JSON.stringify({exam_date:exam,daily_new:Number(daily)})});
+    showMsg('设置已保存，未来计划已重算 ✅'+(d.history_preserved?'（历史记录已保留）':''));
+    await refreshAll();
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='💾 保存设置'; }
+}
+
+/* ---------- 数据管理 ---------- */
+function renderData(){
+  let h=`<div class="page-title">💾 数据管理</div><div class="page-sub">导出备份、导入恢复或清除本地数据</div>`;
+  h+=`<div class="panel"><h3>📤 导出备份</h3><div class="hint">导出全部词书、学习记录、错词本与设置</div>
+    <button class="btn" style="margin-top:10px" id="exp-btn" onclick="exportData()">导出 JSON</button></div>`;
+  h+=`<div class="panel"><h3>📥 导入备份</h3><div class="field"><label>选择备份文件（.json）</label><input type="file" id="bak-file" accept=".json"></div>
+    <button class="btn" id="bak-btn" onclick="importBackup()">导入恢复</button></div>`;
+  h+=`<div class="panel"><h3>🗑️ 清除本地数据</h3><div class="hint">将清空所有词书、单词、学习记录、错词本与计划，不可恢复</div>
+    <button class="btn-danger" style="margin-top:10px" id="clr-btn" onclick="clearData()">清除全部数据</button></div>`;
+  return h;
+}
+async function exportData(){
+  const btn=document.getElementById('exp-btn');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const d=await api('/api/export');
+    const blob=new Blob([JSON.stringify(d.data,null,2)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='kaoyan-vocab-backup.json';a.click();
+    showMsg('导出成功 ✅'); btn.disabled=false;btn.textContent='导出 JSON';
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='导出 JSON'; }
+}
+async function importBackup(){
+  const f=document.getElementById('bak-file').files[0];
+  if(!f){showMsg('请先选择备份文件',false);return;}
+  const btn=document.getElementById('bak-btn');btn.disabled=true;btn.textContent='处理中…';
+  try{
+    const data=JSON.parse(await f.text());
+    await api('/api/import/backup',{method:'POST',body:JSON.stringify({data})});
+    showMsg('备份导入成功 ✅'); await refreshAll();
+  }catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='导入恢复'; }
+}
+async function clearData(){
+  if(!confirm('确定清除全部本地数据？此操作不可恢复'))return;
+  const btn=document.getElementById('clr-btn');btn.disabled=true;btn.textContent='处理中…';
+  try{ await api('/api/data',{method:'DELETE'}); showMsg('数据已清除 ✅'); await refreshAll(); }
+  catch(e){ showMsg(e.message,false); btn.disabled=false;btn.textContent='清除全部数据'; }
+}
+
+loadLandingStats();
+</script>
+</body>
+</html>
